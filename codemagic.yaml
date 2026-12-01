@@ -12,13 +12,14 @@ workflows:
       - name: Extract PLAYROOM source
         script: |
           unzip -q PLAYROOM.zip -d "$CM_BUILD_DIR"
+          sed -i '' 's/name = "material-icons-extended" }/name = "material-icons-extended", version = "1.7.1" }/' PLAYROOM/gradle/libs.versions.toml
           ls -la PLAYROOM
 
       - name: Install Gradle
         script: |
           curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
           unzip -q gradle.zip
-          
+
       - name: Build debug APK
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > PLAYROOM/local.properties
