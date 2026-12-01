@@ -16,10 +16,12 @@ workflows:
           from pathlib import Path
           p = Path("PLAYROOM/gradle/libs.versions.toml")
           s = p.read_text()
-          s = s.replace(
-              'group = "androidx.compose.material.icons", name = "material-icons-extended", version = "1.7.1"',
-              'group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.1"'
-          )
+          old = 'group = "androidx.compose.material.icons", name = "material-icons-extended", version = "1.7.1"'
+          new = 'group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.1"'
+          if old in s:
+              s = s.replace(old, new, 1)
+          elif new not in s:
+              raise SystemExit("Dependency line not found")
           p.write_text(s)
           PY
           grep 'material-icons-extended' PLAYROOM/gradle/libs.versions.toml
@@ -29,10 +31,15 @@ workflows:
           curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
           unzip -q gradle.zip
 
+      - name: Prepare Android SDK
+        script: |
+          yes | sdkmanager --licenses
+          sdkmanager "build-tools;34.0.0" "platforms;android-35"
+
       - name: Build debug APK
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > PLAYROOM/local.properties
-          gradle-8.9/bin/gradle -p PLAYROOM assembleDebug
+          gradle-8.9/bin/gradle -p PLAYROOM assembleDebug --stacktrace
 
     artifacts:
       - PLAYROOM/app/build/outputs/apk/debug/app-debug.apk
