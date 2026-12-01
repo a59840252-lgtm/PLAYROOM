@@ -12,8 +12,17 @@ workflows:
       - name: Extract PLAYROOM source
         script: |
           unzip -q PLAYROOM.zip -d "$CM_BUILD_DIR"
-          sed -i '' 's/name = "material-icons-extended" }/name = "material-icons-extended", version = "1.7.1" }/' PLAYROOM/gradle/libs.versions.toml
-          ls -la PLAYROOM
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("PLAYROOM/gradle/libs.versions.toml")
+          s = p.read_text()
+          s = s.replace(
+              'group = "androidx.compose.material.icons", name = "material-icons-extended", version = "1.7.1"',
+              'group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.1"'
+          )
+          p.write_text(s)
+          PY
+          grep 'material-icons-extended' PLAYROOM/gradle/libs.versions.toml
 
       - name: Install Gradle
         script: |
