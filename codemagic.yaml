@@ -12,34 +12,43 @@ workflows:
       - name: Extract PLAYROOM source
         script: |
           unzip -q PLAYROOM.zip -d "$CM_BUILD_DIR"
+
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("PLAYROOM/gradle/libs.versions.toml")
           s = p.read_text()
-          old = 'group = "androidx.compose.material.icons", name = "material-icons-extended", version = "1.7.1"'
-          new = 'group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.1"'
-          if old in s:
+
+          old = 'androidx-material-icons-extended = { group = "androidx.compose.material.icons", name = "material-icons-extended" }'
+          new = 'androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.1" }'
+
+          if old not in s:
+              if new not in s:
+                  raise SystemExit("ERROR: Dependency asli tidak ditemukan")
+          else:
               s = s.replace(old, new, 1)
-          elif new not in s:
-              raise SystemExit("Dependency line not found")
+
           p.write_text(s)
+          print("DEPENDENCY BERHASIL DIPERBAIKI")
+          print(new)
           PY
+
           grep 'material-icons-extended' PLAYROOM/gradle/libs.versions.toml
 
       - name: Install Gradle
         script: |
-          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
+          curl -fL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
           unzip -q gradle.zip
 
       - name: Prepare Android SDK
         script: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
           echo "Android SDK: $SDK_ROOT"
+
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
 
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: sdkmanager tidak ditemukan"
-            find "$SDK_ROOT" -name sdkmanager
             exit 1
           fi
 
